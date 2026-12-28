@@ -42,3 +42,19 @@ crash.log
 .idea/
 .DS_Store
 Thumbs.db
+
+
+
+# Generated execution artifacts
+/artifacts/
+
+# Generated Pact contracts
+/services/*/tests/contract/pacts/*.json
+
+# Additional test and coverage artifacts
+.coverage.*
+coverage.xml
+
+# Terraform local configuration
+.terraformrc
+terraform.rc
