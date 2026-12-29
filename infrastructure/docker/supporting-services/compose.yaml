@@ -1,0 +1,25 @@
+name: microservices-quality-engineering
+
+services:
+  postgres:
+    image: postgres:17
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?Required}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Required}
+      POSTGRES_DB: postgres
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
