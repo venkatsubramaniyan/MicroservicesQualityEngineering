@@ -7,13 +7,20 @@ from pact import Verifier
 from tests.contract.provider.provider_states import PROVIDER_STATES
 
 
+REPO_ROOT = Path(__file__).resolve().parents[5]
+
 PACT_FILE = (
-    Path(__file__).resolve().parents[4]
+    REPO_ROOT
+    / "services"
     / "order-service"
     / "tests"
     / "contract"
     / "pacts"
     / "order-service-product-service.json"
+)
+
+SERVICE_TOKEN_PATH = (
+    REPO_ROOT / "secrets" / "order_service_token.txt"
 )
 
 
@@ -23,13 +30,19 @@ PACT_FILE = (
     requirement="REQ02",
 )
 def test_product_provider_contract():
+
     assert os.getenv("APP_ENV") == "test", (
         "Provider verification requires APP_ENV=test"
     )
 
     verification_mode = os.getenv(
-        "PACT_VERIFICATION_MODE", "local"
+        "PACT_VERIFICATION_MODE",
+        "local",
     ).lower()
+
+    service_token = SERVICE_TOKEN_PATH.read_text(
+        encoding="utf-8"
+    ).strip()
 
     verifier = Verifier(
         "product-service",
@@ -40,7 +53,13 @@ def test_product_provider_contract():
         url="http://127.0.0.1:8003"
     )
 
+    verifier.add_custom_header(
+        "Authorization",
+        f"Bearer {service_token}",
+    )
+
     if verification_mode == "local":
+
         assert PACT_FILE.is_file(), (
             f"Pact file not found: {PACT_FILE}"
         )
@@ -48,6 +67,7 @@ def test_product_provider_contract():
         verifier.add_source(PACT_FILE)
 
     elif verification_mode == "broker":
+
         broker_url = os.environ["PACT_BROKER_BASE_URL"]
         provider_version = os.environ["PACT_PROVIDER_VERSION"]
         provider_branch = os.environ["PACT_PROVIDER_BRANCH"]

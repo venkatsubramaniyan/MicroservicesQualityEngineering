@@ -58,3 +58,6 @@ coverage.xml
 # Terraform local configuration
 .terraformrc
 terraform.rc
+
+# Local authentication keys
+/secrets/

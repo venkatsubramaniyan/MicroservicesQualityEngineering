@@ -4,6 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
+from app.config.security import (
+    Principal,
+    authorize,
+    get_current_principal,
+)
 from app.schemas.product import (
     ProductBatchRequest,
     ProductCreateRequest,
@@ -24,6 +29,11 @@ router = APIRouter(
 
 DatabaseSession = Annotated[Session, Depends(get_db)]
 
+PrincipalDependency = Annotated[
+    Principal,
+    Depends(get_current_principal),
+]
+
 
 @router.post(
     "",
@@ -33,9 +43,18 @@ DatabaseSession = Annotated[Session, Depends(get_db)]
 def create_product(
     request: ProductCreateRequest,
     session: DatabaseSession,
+    principal: PrincipalDependency,
 ) -> ProductResponse:
+
+    authorize(
+        principal,
+        required_role="admin",
+        required_scope="products:create",
+    )
+
     try:
         return ProductService(session).create_product(request)
+
     except ProductAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -50,11 +69,20 @@ def create_product(
 def get_products(
     request: ProductBatchRequest,
     session: DatabaseSession,
+    principal: PrincipalDependency,
 ) -> list[ProductResponse]:
+
+    authorize(
+        principal,
+        required_role="service",
+        required_scope="products:read",
+    )
+
     try:
         return ProductService(session).get_products(
             request.product_ids
         )
+
     except ProductNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -69,9 +97,18 @@ def get_products(
 def get_product(
     product_id: ProductId,
     session: DatabaseSession,
+    principal: PrincipalDependency,
 ) -> ProductResponse:
+
+    authorize(
+        principal,
+        required_role="service",
+        required_scope="products:read",
+    )
+
     try:
         return ProductService(session).get_product(product_id)
+
     except ProductNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

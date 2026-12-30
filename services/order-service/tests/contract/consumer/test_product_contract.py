@@ -11,6 +11,12 @@ from tests.contract.consumer.endpoints import ProductContractEndpoints
 
 PACT_DIR = Path(__file__).resolve().parents[1] / "pacts"
 
+AUTHORIZATION_HEADER = "Bearer pact-test-token"
+
+AUTH_HEADERS = {
+    "Authorization": AUTHORIZATION_HEADER,
+}
+
 
 def product_response_matchers(product: dict) -> dict:
     return {
@@ -51,6 +57,7 @@ async def test_get_existing_product():
         pact.upon_receiving("CTS01 - Retrieve an existing product")
         .given("Product exists", {"product_id": product_id})
         .with_request("GET", endpoint)
+        .with_header("Authorization", AUTHORIZATION_HEADER)
         .will_respond_with(200)
         .with_body(
             product_response_matchers(expected_product),
@@ -60,7 +67,8 @@ async def test_get_existing_product():
 
     with pact.serve() as mock_server:
         async with httpx.AsyncClient(
-            base_url=str(mock_server.url)
+            base_url=str(mock_server.url),
+            headers=AUTH_HEADERS,
         ) as http_client:
             product_client = ProductClient(http_client)
             product = await product_client.get_product(product_id)
@@ -91,12 +99,14 @@ async def test_get_nonexistent_product():
             {"product_id": product_id},
         )
         .with_request("GET", endpoint)
+        .with_header("Authorization", AUTHORIZATION_HEADER)
         .will_respond_with(404)
     )
 
     with pact.serve() as mock_server:
         async with httpx.AsyncClient(
-            base_url=str(mock_server.url)
+            base_url=str(mock_server.url),
+            headers=AUTH_HEADERS,
         ) as http_client:
             product_client = ProductClient(http_client)
 
@@ -162,6 +172,7 @@ async def test_get_products_batch():
             "POST",
             ProductContractEndpoints.GET_PRODUCTS_BATCH,
         )
+        .with_header("Authorization", AUTHORIZATION_HEADER)
         .with_body(
             {"product_ids": product_ids},
             content_type="application/json",
@@ -175,7 +186,8 @@ async def test_get_products_batch():
 
     with pact.serve() as mock_server:
         async with httpx.AsyncClient(
-            base_url=str(mock_server.url)
+            base_url=str(mock_server.url),
+            headers=AUTH_HEADERS,
         ) as http_client:
             product_client = ProductClient(http_client)
             products = await product_client.get_products(product_ids)
@@ -223,6 +235,7 @@ async def test_get_products_batch_with_missing_product():
             "POST",
             ProductContractEndpoints.GET_PRODUCTS_BATCH,
         )
+        .with_header("Authorization", AUTHORIZATION_HEADER)
         .with_body(
             {"product_ids": product_ids},
             content_type="application/json",
@@ -232,7 +245,8 @@ async def test_get_products_batch_with_missing_product():
 
     with pact.serve() as mock_server:
         async with httpx.AsyncClient(
-            base_url=str(mock_server.url)
+            base_url=str(mock_server.url),
+            headers=AUTH_HEADERS,
         ) as http_client:
             product_client = ProductClient(http_client)
 
@@ -242,6 +256,7 @@ async def test_get_products_batch_with_missing_product():
             assert exc_info.value.response.status_code == 404
 
     pact.write_file(PACT_DIR)
+
 
 @pytest.mark.test_case(
     id="CTS05",
@@ -262,6 +277,7 @@ async def test_get_products_batch_with_empty_list():
             "POST",
             ProductContractEndpoints.GET_PRODUCTS_BATCH,
         )
+        .with_header("Authorization", AUTHORIZATION_HEADER)
         .with_body(
             {"product_ids": product_ids},
             content_type="application/json",
@@ -271,7 +287,8 @@ async def test_get_products_batch_with_empty_list():
 
     with pact.serve() as mock_server:
         async with httpx.AsyncClient(
-            base_url=str(mock_server.url)
+            base_url=str(mock_server.url),
+            headers=AUTH_HEADERS,
         ) as http_client:
             product_client = ProductClient(http_client)
 
