@@ -22,51 +22,61 @@ def prepare_products(products: list[dict]) -> None:
         )
 
 
-def existing_product(**kwargs) -> None:
+def existing_product(parameters: dict, **kwargs) -> None:
+    product_id = parameters["product_id"]
+
     prepare_products([
         {
-            "product_id": "PRD-00101",
-            "name": "Wireless Keyboard",
-            "unit_price": 250000,
-            "currency": "INR",
-            "is_active": True,
+            "product_id": product_id,
+            "name": "Mechanical Keyboard",
+            "unit_price": 300000,
+            "currency": "USD",
+            "is_active": False,
         }
     ])
 
 
-def nonexistent_product(**kwargs) -> None:
+def nonexistent_product(parameters: dict, **kwargs) -> None:
+    product_id = parameters["product_id"]
+
     prepare_products([])
 
 
-def existing_batch_products(**kwargs) -> None:
-    prepare_products([
+def build_products(product_ids: list[str]) -> list[dict]:
+    return [
         {
-            "product_id": "PRD-00101",
-            "name": "Wireless Keyboard",
-            "unit_price": 250000,
-            "currency": "INR",
-            "is_active": True,
-        },
-        {
-            "product_id": "PRD-00102",
-            "name": "Wireless Mouse",
+            "product_id": product_id,
+            "name": f"Sample Product {index}",
             "unit_price": 150000,
             "currency": "INR",
             "is_active": True,
-        },
-        {
-            "product_id": "PRD-00103",
-            "name": "USB-C Hub",
-            "unit_price": 350000,
-            "currency": "INR",
-            "is_active": True,
-        },
-    ])
+        }
+        for index, product_id in enumerate(product_ids, start=1)
+    ]
+
+
+def existing_batch_products(parameters: dict, **kwargs) -> None:
+    product_ids = parameters["product_ids"]
+
+    prepare_products(build_products(product_ids))
+
+
+def partially_existing_products(parameters: dict, **kwargs) -> None:
+    existing_product_ids = parameters["existing_product_ids"]
+    missing_product_id = parameters["missing_product_id"]
+
+    if missing_product_id in existing_product_ids:
+        raise ValueError(
+            "Missing product ID cannot be in the existing product list"
+        )
+
+    prepare_products(build_products(existing_product_ids))
 
 
 PROVIDER_STATES = {
-    "Product PRD-00101 exists": existing_product,
-    "Product PRD-99999 does not exist": nonexistent_product,
-    "Products PRD-00101, PRD-00102 and PRD-00103 exist":
-        existing_batch_products,
+    "Product exists": existing_product,
+    "Product does not exist": nonexistent_product,
+    "Products exist": existing_batch_products,
+    "Some requested products do not exist":
+        partially_existing_products,
 }
